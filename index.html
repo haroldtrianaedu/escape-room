@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);font:16p
 .btn.ghost{background:none;color:var(--paper);border:1px solid #efe6d266}
 .btn:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.frame{width:100%;aspect-ratio:16/9;border:0;border-radius:4px;background:#000}
+.frame{width:100%;aspect-ratio:16/9;border:0;border-radius:4px;background:#000;overflow:hidden}.frame iframe{width:100%;height:100%;border:0}
 .ph{aspect-ratio:16/9;display:grid;place-items:center;text-align:center;padding:16px;border:2px dashed #efe6d255;border-radius:4px;opacity:.85}
 .opt{display:block;width:100%;text-align:left;margin:10px 0 0;padding:12px 14px;background:#14110f66;color:var(--paper);border:1px solid #efe6d244;border-radius:4px;font:inherit;cursor:pointer}
 .opt:hover:not(:disabled){border-color:var(--amber)}
@@ -158,7 +158,7 @@ const v3=new THREE.Vector3();
 
 /* ============ MODALES ============ */
 function show(html){body.innerHTML=html;modal.classList.add("show");const f=body.querySelector("button,input");f&&f.focus()}
-function close(){modal.classList.remove("show")}
+function close(){modal.classList.remove("show");try{yt&&yt.destroy()}catch(e){}yt=null}
 window.closeM=close;
 function openRes(){
   const R=ROOMS[cur], r=R.res; let media="";
@@ -166,7 +166,7 @@ function openRes(){
     const id=r.url.split("/embed/")[1], w=r.watch||("https://www.youtube.com/watch?v="+id);
     const link='<p class="sub"><a style="color:var(--amber)" href="'+w+'" target="_blank" rel="noopener">¿No se reproduce? Míralo directamente en YouTube</a></p>';
     if(location.protocol==="file:") media='<a href="'+w+'" target="_blank" rel="noopener" style="display:block;position:relative"><img class="frame" style="object-fit:cover" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt="Miniatura del video"><span class="btn" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">Ver video en YouTube</span></a><p class="sub">Estás abriendo el archivo desde tu computador, donde YouTube no permite el reproductor incrustado. Al publicarlo en un hosting con https se verá dentro de la página.</p>';
-    else media='<iframe class="frame" src="'+r.url+'?rel=0&modestbranding=1" title="'+r.label+'" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; picture-in-picture; web-share"></iframe>'+link;
+    else media='<div class="frame"><div id="ytp"></div></div><div class="row" style="margin-top:8px"><button class="btn ghost" onclick="yt&&yt.loadVideoById(\''+id+'\',0)">Reiniciar video</button><a class="btn" style="text-decoration:none" href="'+w+'" target="_blank" rel="noopener">Verlo en YouTube</a></div><p class="sub">Si solo ves anuncios o el video aparece como terminado, desactiva el bloqueador de anuncios para este sitio, pulsa "Reiniciar video" o ábrelo en YouTube.</p>';
   }
   else if(r.tipo==="web"&&r.url) media='<iframe class="frame" src="'+r.url+'" title="'+r.label+'"></iframe><p class="sub"><a style="color:var(--amber)" href="'+r.url+'" target="_blank" rel="noopener">¿No carga? Ábrelo en una pestaña nueva</a></p>';
   else if(r.tipo==="img"&&r.url.some(Boolean)) media=r.url.filter(Boolean).map(u=>'<img src="'+u+'" alt="Captura de la app" style="width:100%;border-radius:4px;margin-bottom:8px">').join("");
@@ -174,7 +174,12 @@ function openRes(){
   show('<h3>'+r.label+'</h3><p class="sub">Sala '+R.id+': '+R.name+'</p>'+media+
    '<div class="note"><b>Nota del director:</b> revisa el recurso con calma y, cuando estés listo, responde el reto.</div>'+
    '<div class="row"><button class="btn" onclick="openQ()">Responder el reto</button><button class="btn ghost" onclick="closeM()">Seguir explorando</button></div>');
+  if(r.tipo==="video"&&r.url&&location.protocol!=="file:")initYT(r.url.split("/embed/")[1]);
 }
+let yt=null,ytReady=null;
+function ytAPI(){return ytReady||(ytReady=new Promise(res=>{if(window.YT&&YT.Player)return res();window.onYouTubeIframeAPIReady=res;const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s)}))}
+function initYT(id){ytAPI().then(()=>{if(!document.getElementById("ytp"))return;
+  yt=new YT.Player("ytp",{host:"https://www.youtube-nocookie.com",videoId:id,width:"100%",height:"100%",playerVars:{rel:0,modestbranding:1,playsinline:1,origin:location.origin}})})}
 window.openQ=function(){
   const R=ROOMS[cur];
   if(solved[cur]){show('<h3>Reto resuelto</h3><p>Tu dígito de escape de esta sala es <span class="code">'+R.code+'</span></p><div class="row"><button class="btn" onclick="closeM()">Volver a la sala</button></div>');return}
