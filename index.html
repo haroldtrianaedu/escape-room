@@ -64,6 +64,7 @@ input{font:700 28px Oswald,sans-serif;width:100%;max-width:220px;padding:8px 12p
   <h1>Atrapados en la Sala de Montaje</h1>
   <p>El archivo maestro de tu cortometraje de suspenso está bloqueado y el estreno es mañana. Para liberar el código de exportación debes auditar tres recursos educativos digitales que usa el equipo de producción: tres videos educativos sobre planos, ángulos y movimientos de cámara.</p>
   <p>Evalúa cada uno por su calidad técnica, pertinencia pedagógica y usabilidad. Cada acierto te da un dígito del código.</p>
+  <p style="opacity:.75;font-size:14px;margin-top:18px">Un escape room creado por Harold Triana y Wilfred Valero</p>
   <div class="row" style="justify-content:center"><button class="btn" id="start">Entrar a la sala de edición</button></div>
 </div></div>
 <div class="layer" id="modal"><div class="card" id="modalBody"></div></div>
@@ -76,7 +77,7 @@ input{font:700 28px Oswald,sans-serif;width:100%;max-width:220px;padding:8px 12p
    Sala 3: tipo "img"   -> lista de capturas de la app (rutas relativas, ej. "img/app1.jpg")                         */
 const ROOMS = [
  { id:1, name:"Isla de edición", hint:"El video educativo", img:"img/sala1.jpg", code:"04",
-   res:{ tipo:"video", url:"https://www.youtube.com/embed/WsCETCsKkGE", watch:"https://www.youtube.com/watch?v=WsCETCsKkGE", label:"Video educativo: planos cinematográficos" },
+   res:{ tipo:"video", url:"https://www.youtube.com/embed/2i5RH4bAKvQ", start:165, watch:"https://www.youtube.com/watch?v=2i5RH4bAKvQ&t=165s", label:"Video educativo: planos cinematográficos" },
    hs:[ {k:"res",u:.49,v:.53,ico:"▶",txt:"Monitor de edición"}, {k:"lock",u:.865,v:.53,ico:"🔒",txt:"Puerta a la sala 2"} ],
    justif:true,
    nota:"Tras ver el video sobre tipos de planos, un personaje entra en escena susurrando un secreto clave para la trama y, al mismo tiempo, necesitas mostrar el espacio donde ocurre. ¿Qué combinación de planos y criterio de evaluación de RED respalda mejor esa decisión?",
@@ -166,7 +167,7 @@ function openRes(){
     const id=r.url.split("/embed/")[1], w=r.watch||("https://www.youtube.com/watch?v="+id);
     const link='<p class="sub"><a style="color:var(--amber)" href="'+w+'" target="_blank" rel="noopener">¿No se reproduce? Míralo directamente en YouTube</a></p>';
     if(location.protocol==="file:") media='<a href="'+w+'" target="_blank" rel="noopener" style="display:block;position:relative"><img class="frame" style="object-fit:cover" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt="Miniatura del video"><span class="btn" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">Ver video en YouTube</span></a><p class="sub">Estás abriendo el archivo desde tu computador, donde YouTube no permite el reproductor incrustado. Al publicarlo en un hosting con https se verá dentro de la página.</p>';
-    else media='<div class="frame"><div id="ytp"></div></div><div class="row" style="margin-top:8px"><button class="btn ghost" onclick="yt&&yt.loadVideoById(\''+id+'\',0)">Reiniciar video</button><a class="btn" style="text-decoration:none" href="'+w+'" target="_blank" rel="noopener">Verlo en YouTube</a></div><p class="sub">Si solo ves anuncios o el video aparece como terminado, desactiva el bloqueador de anuncios para este sitio, pulsa "Reiniciar video" o ábrelo en YouTube.</p>';
+    else media='<div class="frame"><div id="ytp"></div></div><div class="row" style="margin-top:8px"><button class="btn ghost" onclick="yt&&yt.loadVideoById(\''+id+'\','+(r.start||0)+')">Reiniciar video</button><a class="btn" style="text-decoration:none" href="'+w+'" target="_blank" rel="noopener">Verlo en YouTube</a></div><p class="sub">Si solo ves anuncios o el video aparece como terminado, desactiva el bloqueador de anuncios para este sitio, pulsa "Reiniciar video" o ábrelo en YouTube.</p>';
   }
   else if(r.tipo==="web"&&r.url) media='<iframe class="frame" src="'+r.url+'" title="'+r.label+'"></iframe><p class="sub"><a style="color:var(--amber)" href="'+r.url+'" target="_blank" rel="noopener">¿No carga? Ábrelo en una pestaña nueva</a></p>';
   else if(r.tipo==="img"&&r.url.some(Boolean)) media=r.url.filter(Boolean).map(u=>'<img src="'+u+'" alt="Captura de la app" style="width:100%;border-radius:4px;margin-bottom:8px">').join("");
@@ -174,12 +175,12 @@ function openRes(){
   show('<h3>'+r.label+'</h3><p class="sub">Sala '+R.id+': '+R.name+'</p>'+media+
    '<div class="note"><b>Nota del director:</b> revisa el recurso con calma y, cuando estés listo, responde el reto.</div>'+
    '<div class="row"><button class="btn" onclick="openQ()">Responder el reto</button><button class="btn ghost" onclick="closeM()">Seguir explorando</button></div>');
-  if(r.tipo==="video"&&r.url&&location.protocol!=="file:")initYT(r.url.split("/embed/")[1]);
+  if(r.tipo==="video"&&r.url&&location.protocol!=="file:")initYT(r.url.split("/embed/")[1],r.start||0);
 }
 let yt=null,ytReady=null;
 function ytAPI(){return ytReady||(ytReady=new Promise(res=>{if(window.YT&&YT.Player)return res();window.onYouTubeIframeAPIReady=res;const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s)}))}
-function initYT(id){ytAPI().then(()=>{if(!document.getElementById("ytp"))return;
-  yt=new YT.Player("ytp",{host:"https://www.youtube-nocookie.com",videoId:id,width:"100%",height:"100%",playerVars:{rel:0,modestbranding:1,playsinline:1,origin:location.origin}})})}
+function initYT(id,st){ytAPI().then(()=>{if(!document.getElementById("ytp"))return;
+  yt=new YT.Player("ytp",{host:"https://www.youtube-nocookie.com",videoId:id,width:"100%",height:"100%",playerVars:{rel:0,modestbranding:1,playsinline:1,start:st,origin:location.origin}})})}
 window.openQ=function(){
   const R=ROOMS[cur];
   if(solved[cur]){show('<h3>Reto resuelto</h3><p>Tu dígito de escape de esta sala es <span class="code">'+R.code+'</span></p><div class="row"><button class="btn" onclick="closeM()">Volver a la sala</button></div>');return}
@@ -222,7 +223,7 @@ window.openLock=function(){
 function win(){
   Music.victory(); 
   show('<div style="text-align:center"><div style="font-size:56px" aria-hidden="true">🎬🏆</div><h3 style="font-size:clamp(28px,6vw,42px)">¡Felicitaciones!</h3><p style="font-size:20px;margin:6px 0 14px">Cumpliste el reto del <b>ESCAPE ROOM</b> y escapaste de la sala de montaje.</p><p>Código de exportación liberado</p><div class="code" style="font-size:52px">'+FINAL.match(/../g).join("-")+'</div></div>'+
-  '<p>El archivo maestro de tu cortometraje quedó desbloqueado. Auditaste tres videos educativos (planos, ángulos y movimientos de cámara) aplicando criterios de calidad, pertinencia y usabilidad, y tomaste cada decisión con argumentos. ¡Corte! Se estrena mañana.</p>'+
+  '<p>El archivo maestro de tu cortometraje quedó desbloqueado. Auditaste tres videos educativos (planos, ángulos y movimientos de cámara) aplicando criterios de calidad, pertinencia y usabilidad, y tomaste cada decisión con argumentos. ¡Corte! Se estrena mañana.</p><p style="opacity:.75;font-size:14px">Escape room creado por Harold Triana y Wilfred Valero</p>'+
   '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Ver mi registro de justificaciones</summary>'+[[0,"B","04"],[1,"C","18"],[2,"B","92"]].map(([i,l,c])=>registro[i]?'<div class="note"><b>Registro de la sala '+(i+1)+'</b><br>Respuesta: opción '+l+', código '+c+'.<br><i>'+registro[i].justificacion.replace(/</g,"&lt;")+'</i></div>':'').join("")+'</details>'+
   '<div class="row" style="justify-content:center"><button class="btn" onclick="location.reload()">Jugar de nuevo</button></div>');
   confetti();
